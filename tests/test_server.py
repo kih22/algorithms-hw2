@@ -43,7 +43,7 @@ class ServerTests(unittest.TestCase):
             {"Content-Type": "application/x-www-form-urlencoded"},
         )
         self.assertEqual(status, 200)
-        self.assertIn('id="short-link" href="/0"', page)
+        self.assertIn('id="short-link" href="/0!"', page)
         self.assertIn("new URL(shortLink.href, window.location.origin)", page)
         self.assertIn("원래 주소:", page)
         status, _, table = self.request("GET", "/table")
@@ -63,11 +63,15 @@ class ServerTests(unittest.TestCase):
     def test_short_link_redirects_and_unknown_code_is_not_found(self):
         self.shortener.shorten("https://example.com/original")
 
+        status, headers, _ = self.request("GET", "/0!")
+        self.assertEqual(status, 302)
+        self.assertEqual(dict(headers)["Location"], "https://example.com/original")
+
         status, headers, _ = self.request("GET", "/0")
         self.assertEqual(status, 302)
         self.assertEqual(dict(headers)["Location"], "https://example.com/original")
 
-        status, _, _ = self.request("GET", "/unknown")
+        status, _, _ = self.request("GET", "/unknown!")
         self.assertEqual(status, 404)
 
     def test_invalid_form_returns_bad_request(self):
@@ -92,6 +96,7 @@ class ServerTests(unittest.TestCase):
         self.assertIn("Horner 해시 계산 보기", page)
         self.assertIn("ord(", page)
         self.assertIn("버킷 인덱스", page)
+        self.assertIn('href="/0!"', page)
         self.assertIn("선형 탐지 테이블", page)
         self.assertIn("조회 시 확인한 칸", page)
 
@@ -184,14 +189,14 @@ class SelectableStrategyTests(unittest.TestCase):
         status, _, page = self.shorten("https://example.com/first", "chaining")
         self.assertEqual(status, 200)
         self.assertIn("선택한 방식: 개별 체이닝", page)
-        self.assertIn('href="/0"', page)
+        self.assertIn('href="/0!"', page)
 
         status, _, page = self.shorten("https://example.com/first", "linear")
         self.assertEqual(status, 200)
-        self.assertIn('href="/0"', page)
+        self.assertIn('href="/0!"', page)
         status, _, page = self.shorten("https://example.com/second", "linear")
         self.assertEqual(status, 200)
-        self.assertIn('href="/1"', page)
+        self.assertIn('href="/1!"', page)
 
         chaining = self.server.shortener_for("chaining")
         linear = self.server.shortener_for("linear")
@@ -201,7 +206,7 @@ class SelectableStrategyTests(unittest.TestCase):
         )
         self.assertEqual(chaining.expand("1"), "https://example.com/second")
 
-        status, headers, _ = self.request("GET", "/1")
+        status, headers, _ = self.request("GET", "/1!")
         self.assertEqual(status, 302)
         self.assertEqual(
             dict(headers)["Location"],
@@ -252,7 +257,7 @@ class SelectableStrategyTests(unittest.TestCase):
         chained_items = dict(chaining.table.items())
         self.assertEqual(chained_items, dict(linear.table.items()))
         for url, code in chaining.table.items():
-            status, headers, _ = self.request("GET", f"/{code}")
+            status, headers, _ = self.request("GET", f"/{code}!")
             self.assertEqual(status, 302)
             self.assertEqual(dict(headers)["Location"], url)
 

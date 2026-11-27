@@ -15,6 +15,10 @@ _DEFAULT_TABLE_CAPACITY = 10
 _MAX_FORM_BYTES = 1_048_576
 
 
+def _short_link_path(code: str) -> str:
+    return f"/{html.escape(code)}!"
+
+
 def _page(title: str, content: str) -> str:
     return f"""<!doctype html>
 <html lang="ko">
@@ -88,7 +92,7 @@ def _hash_details(key: str, code: str, table: HashTable[str]) -> str:
     return f"""<div class="chain-node">
   <div><strong>URL 키</strong>: <code>{html.escape(key)}</code></div>
   <div><strong>짧은 코드</strong>: <code>{html.escape(code)}</code></div>
-  <div><strong>짧은 링크</strong>: <a href="/{html.escape(code)}">/{html.escape(code)}</a></div>
+  <div><strong>짧은 링크</strong>: <a href="{_short_link_path(code)}">{_short_link_path(code)}</a></div>
   <details>
     <summary>Horner 해시 계산 보기</summary>
     <ol>{''.join(steps)}</ol>
@@ -166,7 +170,7 @@ def _linear_table_view(shortener: Shortener) -> tuple[LinearProbingHashTable[str
             cell = f"""<div class="chain-node">
   <div><strong>URL 키</strong>: <code>{html.escape(key)}</code></div>
   <div><strong>짧은 코드</strong>: <code>{html.escape(code)}</code></div>
-  <div><strong>짧은 링크</strong>: <a href="/{html.escape(code)}">/{html.escape(code)}</a></div>
+  <div><strong>짧은 링크</strong>: <a href="{_short_link_path(code)}">{_short_link_path(code)}</a></div>
   <details>
     <summary>Horner 해시와 탐지 경로 보기</summary>
     <ol>{''.join(steps)}</ol>
@@ -363,6 +367,8 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
             return
 
         code = path.removeprefix("/")
+        if code.endswith("!"):
+            code = code[:-1]
         if not code or "/" in code:
             self._send_html(404, _page("페이지를 찾을 수 없습니다", "<p>요청한 페이지가 없습니다.</p>"))
             return
@@ -469,7 +475,7 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
-        short_path = f"/{html.escape(code)}"
+        short_path = _short_link_path(code)
         original_url = html.escape(shortener.expand(code), quote=True)
         strategy_label = "선형 탐지" if selected_strategy == "linear" else "개별 체이닝"
         table_url = (
